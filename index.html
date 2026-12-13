@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Disputas · Logari</title>
+<meta name="theme-color" content="#0f0e0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Disputas">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="apple-touch.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--bg:#0f0e0b;--card:#1a1813;--line:#2e2a20;--ink:#f3ead6;--mut:#a89f8a;--gold:#c9a24d;--gold2:#f0c95c;--bad:#e0604f;--ok:#8fae6b;--wait:#6f9fd8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-feature-settings:"tnum" 1;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:820px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 90px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header svg{width:44px;height:44px;flex:none}
+h1{font-size:24px;margin:0;line-height:1.1}
+h2{font-size:17px;margin:0 0 12px}
+.sub,.note{color:var(--mut);font-size:13px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--gold);color:#14120e;border-color:var(--gold)}
+.btn.sm{min-height:36px;font-size:13px;padding:0 12px;border-radius:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;margin:4px 0 14px;overflow-x:auto}
+.tabs button{flex:none;font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#14120e;border-color:var(--gold)}
+.tabs b{font-weight:800;margin-left:4px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;line-height:1.2}.kpi span{font-size:13px;color:var(--mut)}
+.alerta{background:rgba(224,96,79,.12);border:1px solid rgba(224,96,79,.45);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.alerta.am{background:rgba(240,201,92,.1);border-color:rgba(240,201,92,.45)}
+.busca{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:12px}
+.it{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;color:var(--ink);font:inherit;cursor:pointer}
+.it .l1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.it .ped{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .l2{color:var(--mut);font-size:14px;margin-top:2px}
+.it .l3{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.t-aberta{color:var(--gold2);border-color:rgba(240,201,92,.5)}
+.t-aguardando{color:var(--wait);border-color:rgba(111,159,216,.5)}
+.t-ganha{color:var(--ok);border-color:rgba(143,174,107,.5)}
+.t-perdida{color:var(--bad);border-color:rgba(224,96,79,.5)}
+.t-falta{background:rgba(224,96,79,.15);color:#ffb3a8;border-color:transparent}
+.t-prazo{background:rgba(240,201,92,.15);color:var(--gold2);border-color:transparent}
+.vazio{text-align:center;color:var(--mut);padding:30px 10px}
+.fab{position:fixed;right:max(16px,calc(50% - 394px));bottom:calc(env(safe-area-inset-bottom) + 18px);min-height:56px;padding:0 22px;border-radius:28px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:5}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.dlg{padding:18px;overflow:auto;max-height:calc(100dvh - 20px)}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:13px;color:var(--mut)}
+.f input,.f select,.f textarea{font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.f textarea{min-height:70px;padding:10px 12px;resize:vertical}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button{font:600 14px Inter,sans-serif;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#14120e;border-color:var(--gold)}
+.acts{display:flex;gap:8px;justify-content:space-between;margin-top:6px}
+.calc{font-size:14px;margin:-4px 0 12px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;margin-bottom:10px}
+.msg{padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap;font-size:15px}
+.me{align-self:flex-end;background:var(--gold);color:#14120e}.ai{align-self:flex-start;border:1px solid var(--line)}
+.sg{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.sg button{flex:none;font:500 13px Inter,sans-serif;padding:6px 10px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--mut);cursor:pointer}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ask .btn{min-width:44px;padding:0 10px}.ask .btn.on{background:var(--bad);border-color:var(--bad)}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+#login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:380px;margin:0 auto;text-align:center}
+#login svg{width:84px;height:84px;margin:0 auto 14px}
+#login input{width:100%;font:17px Inter;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;margin:0 0 10px}
+#login .btn{width:100%}
+.demo{background:rgba(111,159,216,.15);border:1px solid rgba(111,159,216,.45);color:#cfe0f5;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--card);border:1px solid var(--gold);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20}
+</style>
+</head>
+<body>
+<div id="login" style="display:none">
+<svg id="logoL" viewBox="0 0 100 100" aria-hidden="true"></svg>
+<h1>Disputas</h1><div class="sub" style="margin-bottom:18px">Logari</div>
+<input id="lnome" placeholder="Nome" autocomplete="username" autocapitalize="words">
+<input id="lsenha" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrarNS()">
+<button class="btn pri" onclick="entrarNS()">Entrar</button>
+<p id="lerr" class="neg"></p>
+<p class="note">Sem acesso? Peça nome e senha ao Manuel.</p>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+<header>
+<svg id="logoH" viewBox="0 0 100 100" aria-hidden="true"></svg>
+<div style="flex:1"><h1>Disputas</h1><div class="sub" id="upd"></div></div>
+<button class="btn sm" type="button" onclick="carregar(true)" aria-label="Atualizar">↻</button>
+<button class="btn sm" type="button" onclick="sair()">Sair</button>
+</header>
+<div id="demoAviso"></div>
+
+<div class="tabs" id="tabs">
+<button data-v="abertas" aria-pressed="true">Aguardando<b id="nAb"></b></button>
+<button data-v="conferir">Conferir reembolso<b id="nCf"></b></button>
+<button data-v="todas">Todas</button>
+<button data-v="resumo">Resumo do mês</button>
+</div>
+
+<section id="vLista">
+<div id="alertas"></div>
+<input class="busca" id="busca" type="search" placeholder="Buscar pedido ou cliente" autocomplete="off">
+<div id="lista"></div>
+</section>
+
+<section id="vResumo" style="display:none">
+<div class="tabs" id="meses"></div>
+<div class="card"><div class="kpis" id="kpis"></div></div>
+<div class="card"><h2>Dinheiro</h2><div id="din"></div></div>
+<div class="card"><h2>Peças devolvidas</h2><div id="pecas"></div></div>
+<div class="card"><h2>Motivos</h2><div id="motivos"></div></div>
+
+</section>
+
+<section class="card" style="margin-top:6px"><h2>Vértice</h2>
+<div class="chat" id="chat"><div class="msg ai">Pergunta sobre as disputas: quantas estão aguardando, quanto a Shopee ficou devendo, multas, um pedido ou um cliente. Pode falar no 🎤.</div></div>
+<div class="sg" id="sg"></div>
+<form class="ask" id="askF"><input id="q" placeholder="Ex.: quanto pagamos de multa?" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="mic" aria-label="Falar">🎤</button><button class="btn" type="button" id="spk" aria-label="Ouvir resposta" aria-pressed="false">🔈</button><button class="btn" type="submit">Enviar</button></form>
+</section>
+
+<button class="btn pri fab" type="button" onclick="abrirForm()">＋ Nova disputa</button>
+</div>
+
+<dialog id="dlg"><form class="dlg" id="frm" method="dialog">
+<h2 id="fTit">Nova disputa</h2>
+<label class="f">Número do pedido<input id="fPed" required autocomplete="off" autocapitalize="characters" placeholder="Ex.: 251213ABCD1234"></label>
+<label class="f">Nome do cliente<input id="fCli" autocomplete="off" autocapitalize="words"></label>
+<div class="g2">
+<label class="f">Motivo do cliente<select id="fMot"><option>Defeito</option><option>Peça errada</option><option>Faltou peça</option><option>Não chegou</option><option>Desistiu / tamanho</option><option>Outro</option></select></label>
+<label class="f">Multa da Shopee (R$)<input id="fMul" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+</div>
+<div class="f">Situação<div class="seg" id="fSt" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<button type="button" data-v="aguardando">Aguardando</button>
+<button type="button" data-v="ganha">OK</button><button type="button" data-v="perdida">Perdeu</button></div></div>
+<div class="g2">
+<label class="f">Valor do pedido (R$)<input id="fVal" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+<label class="f">Reembolso recebido (R$)<input id="fRee" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+</div>
+<div id="fCalc"></div>
+<div class="f">O que aconteceu com a peça<div class="seg" id="fPc">
+<button type="button" data-v="">Ainda não voltou</button><button type="button" data-v="estoque">Voltou pro estoque</button>
+<button type="button" data-v="lixo">Não é nossa · jogou fora</button><button type="button" data-v="nao">Não volta</button></div></div>
+<label class="f">Observação<textarea id="fObs" maxlength="500"></textarea></label>
+<div class="acts"><button class="btn" type="button" id="fDel" style="color:var(--bad)">Excluir</button>
+<span style="display:flex;gap:8px"><button class="btn" type="button" onclick="dlg.close()">Cancelar</button><button class="btn pri" type="submit">Salvar</button></span></div>
+</form></dialog>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbxjWT6DQ8x0DDpiM90QPeMKbzM9Na9yrV9I9Bj7ushiWNXoiAdPK_FuQ59IovZHwVpDEw/exec';
+const DEMO=/[?&]demo\b/.test(location.search)||window.DISP_DEMO===true;
+const LOGO='<circle cx="50" cy="50" r="48" fill="#1d1a14" stroke="#c9a24d" stroke-width="4"/><line x1="50" y1="14" x2="50" y2="24" stroke="#c9a24d" stroke-width="3"/><circle cx="50" cy="12" r="4.5" fill="#f0c95c"/><rect x="24" y="24" width="52" height="42" rx="14" fill="#c9a24d"/><rect x="31" y="32" width="38" height="24" rx="9" fill="#14120e"/><circle cx="42" cy="44" r="5" fill="#8fae6b"/><circle cx="58" cy="44" r="5" fill="#8fae6b"/><path d="M44 51 Q50 55 56 51" stroke="#8fae6b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M30 70 h40 l-4 14 h-32z" fill="#c9a24d"/><path d="M42 72 L50 82 L58 72" stroke="#14120e" stroke-width="3" fill="none"/>';
+const ST={aberta:'Aguardando',aguardando:'Aguardando',ganha:'OK',perdida:'Perdeu'};
+const PC={'':'Peça não voltou ainda',estoque:'Voltou pro estoque',lixo:'Não era nossa · jogou fora',nao:'Peça não volta'};
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+const $=s=>document.querySelector(s);
+function getS(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function setS(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(v<0?'−':'')+'R$ '+Math.abs(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{s=String(s||'').trim().replace(/[R$\s]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return isFinite(n)?Math.round(n*100)/100:null};
+const hoje=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fd=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
+const dias=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+
+let TK=getS('dsp_tk')||'',L=[],VIEW='abertas',MES=hoje().slice(0,7),ED=null,fSt='aguardando',fPc='';
+
+/* ---------- dados ---------- */
+async function post(action,p){
+  if(DEMO)return demoPost(action,p);
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({pin:TK,action,p:p||{}})});const j=await r.json();
+  if(!j||!j.ok){const m=j?j.erro:'Erro';if(/Sess|expir|PIN|permiss/i.test(m)){setS('dsp_tk',null);TK='';mostraLogin(m)}throw new Error(m)}return j}
+async function carregar(force){
+  try{const j=await post('dspGet');L=j.lista||[];setS('dsp_cache',JSON.stringify(L));$('#upd').textContent=(j.nome?j.nome+' · ':'')+'atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});render();if(force)toast('Atualizado')}
+  catch(e){if(TK||DEMO)toast(/Failed|Network|Load/.test(e.message)?'Sem conexão. Mostrando o que já tinha.':e.message)}}
+async function entrarNS(){const n=$('#lnome').value.trim(),s=$('#lsenha').value,e=$('#lerr');if(!n||!s){e.textContent='Informe nome e senha';return}
+  e.textContent='Entrando…';try{const u=navigator.userAgent||'',ap=(/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'Outro')+(matchMedia('(display-mode: standalone)').matches?' · app':'');
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'acesso_entrar',p:{nome:n,senha:s,app:'disputas',aparelho:ap}})});const j=await r.json();if(!j||!j.ok)throw new Error(j?j.erro:'Erro');
+    TK=j.token;setS('dsp_tk',TK);$('#lsenha').value='';e.textContent='';abrir();carregar()}
+  catch(x){e.textContent=/Failed to fetch|NetworkError|Load failed/.test(x.message)?'Sem conexão. Tente de novo.':x.message}}
+async function sair(){if(DEMO)return toast('Prévia: sair fica desligado');if(!confirm2())return;try{await fetch(API,{method:'POST',body:JSON.stringify({pin:TK,action:'acesso_sair'})})}catch(e){}setS('dsp_tk',null);setS('dsp_cache',null);TK='';mostraLogin('')}
+function confirm2(){return true}
+function mostraLogin(m){$('#app').style.display='none';$('#login').style.display='';$('#lerr').textContent=m&&!/^Sess/.test(m)?m:''}
+function abrir(){$('#login').style.display='none';$('#app').style.display='block'}
+
+/* ---------- regras ---------- */
+function falta(d){if(d.status!=='ganha'||d.valor==null||d.reembolso==null)return 0;return Math.max(0,Math.round(((d.valor||0)-(d.reembolso||0))*100)/100)}
+function conferir(d){return d.status==='ganha'&&(d.reembolso==null||falta(d)>0)&&!d.ciente}
+function prazoPerto(d){if(!d.prazo||!/^(aberta|aguardando)$/.test(d.status))return null;const n=dias(hoje(),d.prazo);return n<=2?n:null}
+function ordem(a,b){const pa=prazoPerto(a),pb=prazoPerto(b);if(pa!=null||pb!=null)return(pa==null?99:pa)-(pb==null?99:pb);return(a.aberta||'').localeCompare(b.aberta||'')}
+
+/* ---------- tela ---------- */
+function item(d){const f=falta(d),p=prazoPerto(d),idade=d.aberta?dias(d.aberta,hoje()):0;
+  return`<button class="it" type="button" data-id="${esc(d.id)}"><div class="l1"><span class="ped">${esc(d.pedido)}</span><span class="tag t-${esc(d.status)}">${esc(ST[d.status]||d.status)}</span></div>
+  <div class="l2">${esc(d.cliente||'Cliente sem nome')} · ${esc(d.motivo||'')}</div>
+  <div class="l3">${d.aberta?`<span class="tag">aberta ${fd(d.aberta)}${/^(aberta|aguardando)$/.test(d.status)?' · há '+idade+(idade===1?' dia':' dias'):''}</span>`:''}
+  ${p!=null?`<span class="tag t-prazo">${p<0?'prazo passou':p===0?'prazo é hoje':'prazo em '+p+(p===1?' dia':' dias')}</span>`:''}
+  ${d.valor!=null?`<span class="tag">pedido ${brl(d.valor)}</span>`:''}
+  ${d.status==='ganha'&&d.reembolso==null?'<span class="tag t-falta">reembolso não lançado</span>':''}
+  ${f>0?`<span class="tag t-falta">faltou ${brl(f)}</span>`:''}
+  ${d.multa>0?`<span class="tag t-falta">multa ${brl(d.multa)}</span>`:''}
+  ${d.peca?`<span class="tag">${esc(PC[d.peca])}</span>`:''}</div></button>`}
+function render(){
+  const ab=L.filter(d=>/^(aberta|aguardando)$/.test(d.status)),cf=L.filter(conferir);
+  $('#nAb').textContent=ab.length?' '+ab.length:'';$('#nCf').textContent=cf.length?' '+cf.length:'';
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===VIEW));
+  $('#vLista').style.display=VIEW==='resumo'?'none':'';$('#vResumo').style.display=VIEW==='resumo'?'':'none';
+  if(VIEW==='resumo')return resumo();
+  const pz=ab.filter(d=>prazoPerto(d)!=null),totF=cf.reduce((s,d)=>s+falta(d),0);
+  $('#alertas').innerHTML=(pz.length?`<div class="alerta am">⏰ ${pz.length} disputa${pz.length>1?'s':''} com prazo da Shopee até 2 dias.</div>`:'')+
+    (VIEW!=='conferir'&&cf.length?`<div class="alerta">💸 ${cf.length} disputa${cf.length>1?'s':''} ganha${cf.length>1?'s':''} com reembolso a conferir${totF>0?': faltou '+brl(totF)+' no total':''}.</div>`:'');
+  const q=norm($('#busca').value);
+  let v=VIEW==='abertas'?ab.sort(ordem):VIEW==='conferir'?cf.sort((a,b)=>falta(b)-falta(a)):L.slice().sort((a,b)=>(b.aberta||'').localeCompare(a.aberta||''));
+  if(q)v=v.filter(d=>norm(d.pedido+' '+d.cliente).includes(q));
+  $('#lista').innerHTML=v.length?v.map(item).join(''):`<div class="vazio">${q?'Nada com essa busca.':VIEW==='abertas'?'Nenhuma disputa aguardando. 🎉':VIEW==='conferir'?'Todos os reembolsos conferidos.':'Nenhuma disputa ainda.'}</div>`;
+  $('#lista').querySelectorAll('.it').forEach(b=>b.onclick=()=>abrirForm(L.find(d=>d.id===b.dataset.id)))}
+function calcMes(m){const D=L.filter(d=>(d.aberta||'').startsWith(m));const g=D.filter(d=>d.status==='ganha'),p=D.filter(d=>d.status==='perdida');
+  const t={D,abertas:D.filter(d=>/^(aberta|aguardando)$/.test(d.status)).length,ganhas:g.length,perdidas:p.length,
+    valorG:g.reduce((s,d)=>s+(d.valor||0),0),reemb:g.reduce((s,d)=>s+(d.reembolso||0),0),falta:g.reduce((s,d)=>s+falta(d),0),semReemb:g.filter(d=>d.reembolso==null).length,
+    perdidoV:p.reduce((s,d)=>s+(d.valor||0),0),multa:D.reduce((s,d)=>s+(d.multa||0),0),comMulta:D.filter(d=>d.multa>0).length,est:D.filter(d=>d.peca==='estoque').length,lixo:D.filter(d=>d.peca==='lixo').length,nao:D.filter(d=>d.peca==='nao').length,mot:{},mod:{}};
+  D.forEach(d=>{t.mot[d.motivo||'Outro']=(t.mot[d.motivo||'Outro']||0)+1;if(d.modelo)t.mod[d.modelo]=(t.mod[d.modelo]||0)+1});return t}
+const lista=(o,vazio)=>{const k=Object.keys(o).sort((a,b)=>o[b]-o[a]);return k.length?k.map(x=>`<div class="row"><span>${esc(x)}</span><b>${o[x]}</b></div>`).join(''):`<div class="note">${vazio}</div>`};
+function resumo(){const ms=[...new Set(L.map(d=>(d.aberta||'').slice(0,7)).filter(Boolean).concat(hoje().slice(0,7)))].sort().reverse().slice(0,6);
+  $('#meses').innerHTML=ms.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===MES}">${MESES[+m.slice(5)-1]}</button>`).join('');
+  $('#meses').querySelectorAll('button').forEach(b=>b.onclick=()=>{MES=b.dataset.m;resumo()});
+  const t=calcMes(MES),dec=t.ganhas+t.perdidas;
+  $('#kpis').innerHTML=`<div class="kpi"><b>${t.D.length}</b><span>disputas no mês</span></div><div class="kpi"><b>${t.abertas}</b><span>ainda aguardando</span></div>
+   <div class="kpi"><b class="pos">${t.ganhas}</b><span>ganhas${dec?' · '+Math.round(t.ganhas/dec*100)+'%':''}</span></div><div class="kpi"><b class="neg">${t.perdidas}</b><span>perdidas</span></div>`;
+  $('#din').innerHTML=`<div class="row"><span>Valor dos pedidos ganhos</span><b>${brl(t.valorG)}</b></div><div class="row"><span>Reembolso que entrou</span><b class="pos">${brl(t.reemb)}</b></div>
+   <div class="row"><span>Faltou a Shopee pagar</span><b class="${t.falta>0?'neg':''}">${brl(t.falta)}</b></div>${t.semReemb?`<div class="row"><span>Ganhas sem reembolso lançado</span><b class="neg">${t.semReemb}</b></div>`:''}
+   <div class="row"><span>Valor dos pedidos perdidos</span><b>${brl(t.perdidoV)}</b></div><div class="row"><span>Multas da Shopee${t.comMulta?' · '+t.comMulta+' pedido'+(t.comMulta>1?'s':''):''}</span><b class="${t.multa>0?'neg':''}">${brl(t.multa)}</b></div>`;
+  $('#pecas').innerHTML=`<div class="row"><span>Voltaram pro estoque</span><b>${t.est}</b></div><div class="row"><span>Não eram nossas · jogadas fora</span><b>${t.lixo}</b></div><div class="row"><span>Não voltam</span><b>${t.nao}</b></div>`;
+  $('#motivos').innerHTML=lista(t.mot,'Sem disputas no mês.')}
+
+/* ---------- formulário ---------- */
+const dlg=$('#dlg');
+function seg(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function atuCalc(){const v=num($('#fVal').value),r=num($('#fRee').value);let h='';
+  if(fSt==='ganha'&&v!=null){if(r==null)h='<div class="calc neg">Ganhou: lance quanto a Shopee devolveu para conferir.</div>';else{const f=Math.round((v-r)*100)/100;h=f>0?`<div class="calc neg">Faltou ${brl(f)}. A Shopee pagou ${Math.round(r/v*100)}% do pedido.</div>`:'<div class="calc pos">Reembolso completo ✔</div>'}}
+  $('#fCalc').innerHTML=h}
+function abrirForm(d){ED=d||null;$('#fTit').textContent=d?'Disputa '+d.pedido:'Nova disputa';
+  $('#fPed').value=d?d.pedido:'';$('#fCli').value=d?d.cliente||'':'';$('#fMot').value=d?d.motivo||'Outro':'Defeito';$('#fMul').value=d&&d.multa!=null?d.multa.toFixed(2).replace('.',','):'';
+  $('#fVal').value=d&&d.valor!=null?d.valor.toFixed(2).replace('.',','):'';$('#fRee').value=d&&d.reembolso!=null?d.reembolso.toFixed(2).replace('.',','):'';
+  $('#fObs').value=d?d.obs||'':'';fSt=d?(d.status==='aberta'?'aguardando':d.status):'aguardando';fPc=d?d.peca||'':'';seg('fSt',fSt);seg('fPc',fPc);$('#fDel').style.visibility=d?'visible':'hidden';atuCalc();dlg.showModal();if(!d)setTimeout(()=>$('#fPed').focus(),60)}
+$('#fSt').onclick=e=>{const b=e.target.closest('button');if(!b)return;fSt=b.dataset.v;seg('fSt',fSt);atuCalc()};
+$('#fPc').onclick=e=>{const b=e.target.closest('button');if(!b)return;fPc=b.dataset.v;seg('fPc',fPc)};
+$('#fVal').oninput=atuCalc;$('#fRee').oninput=atuCalc;
+$('#frm').onsubmit=async e=>{e.preventDefault();const ped=$('#fPed').value.trim().toUpperCase();if(!ped)return toast('Coloque o número do pedido');
+  const dup=L.find(d=>d.pedido===ped&&(!ED||d.id!==ED.id));if(dup&&!ED){dlg.close();toast('Esse pedido já tem disputa. Abri ela.');return abrirForm(dup)}
+  const x={id:ED?ED.id:'',pedido:ped,cliente:$('#fCli').value.trim(),motivo:$('#fMot').value,aberta:ED?ED.aberta:hoje(),multa:num($('#fMul').value),
+    status:fSt,valor:num($('#fVal').value),reembolso:num($('#fRee').value),peca:fPc,obs:$('#fObs').value.trim()};
+  try{const j=await post('dspSalvar',x);const i=L.findIndex(d=>d.id===j.item.id);if(i>=0)L[i]=j.item;else L.push(j.item);setS('dsp_cache',JSON.stringify(L));dlg.close();render();toast('Salvo')}catch(er){toast(er.message)}};
+$('#fDel').onclick=async()=>{if(!ED)return;if($('#fDel').dataset.ok!=='1'){$('#fDel').dataset.ok='1';$('#fDel').textContent='Toque de novo';setTimeout(()=>{$('#fDel').dataset.ok='';$('#fDel').textContent='Excluir'},3000);return}
+  try{await post('dspExcluir',{id:ED.id});L=L.filter(d=>d.id!==ED.id);setS('dsp_cache',JSON.stringify(L));dlg.close();render();toast('Excluída')}catch(er){toast(er.message)}finally{$('#fDel').dataset.ok='';$('#fDel').textContent='Excluir'}};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
+$('#busca').oninput=render;
+
+/* ---------- Vértice ---------- */
+const SUG=['Quantas estão aguardando?','Quanto faltou de reembolso?','Quanto pagamos de multa?','Resumo do mês','Quais os motivos?'];
+function mesDe(q){for(let i=0;i<12;i++)if(q.includes(norm(MESES[i]))){const y=+hoje().slice(0,4);const m=String(i+1).padStart(2,'0');return(y+'-'+m)>hoje().slice(0,7)?(y-1)+'-'+m:y+'-'+m}if(/mes passado/.test(q)){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)}return hoje().slice(0,7)}
+function responde(t){const q=norm(t),ab=L.filter(d=>/^(aberta|aguardando)$/.test(d.status));
+  const pd=L.find(d=>q.replace(/\s/g,'').includes(norm(d.pedido)));if(pd){const f=falta(pd);return`Pedido ${pd.pedido} (${pd.cliente||'sem nome'}): ${ST[pd.status]}, ${pd.motivo}${pd.valor!=null?', pedido de '+brl(pd.valor):''}${pd.reembolso!=null?', reembolso '+brl(pd.reembolso):''}${f>0?', faltou '+brl(f):''}. ${PC[pd.peca||'']}.`}
+  const cl=L.filter(d=>d.cliente&&q.includes(norm(d.cliente).split(' ')[0])&&norm(d.cliente).split(' ')[0].length>2);if(cl.length&&/cliente|da |do |de /.test(q))return cl.map(d=>`${d.cliente}: pedido ${d.pedido}, ${ST[d.status]}`).join('\n');
+  if(/multa/.test(q)){const m=mesDe(q),t=calcMes(m);return`Multas em ${MESES[+m.slice(5)-1]}: ${brl(t.multa)} em ${t.comMulta} pedido${t.comMulta===1?'':'s'}.`}
+  if(/prazo|venc|urgente/.test(q)){const p=ab.filter(d=>d.prazo).sort((a,b)=>a.prazo.localeCompare(b.prazo));return p.length?'Prazos da Shopee:\n'+p.slice(0,8).map(d=>`${d.pedido} (${d.cliente||'sem nome'}): ${fd(d.prazo)}`).join('\n'):'Nenhuma disputa aberta com prazo anotado.'}
+  if(/falt|reembols|devendo|deve|paga/.test(q)){const c=L.filter(conferir),f=c.reduce((s,d)=>s+falta(d),0),sem=c.filter(d=>d.reembolso==null).length;return c.length?`A Shopee ficou devendo ${brl(f)} em ${c.length-sem} disputa${c.length-sem===1?'':'s'} ganha${c.length-sem===1?'':'s'}.`+(sem?` Mais ${sem} ganha${sem>1?'s':''} sem reembolso lançado.`:'')+(f>0?'\nMaior diferença: '+c.filter(d=>falta(d)>0).sort((a,b)=>falta(b)-falta(a)).slice(0,3).map(d=>d.pedido+' '+brl(falta(d))).join(', ')+'.':''):'Nenhum reembolso a conferir. Tudo certo.'}
+  if(/modelo|produto|peca mais/.test(q)){const t=calcMes(mesDe(q)),k=Object.keys(t.mod).sort((a,b)=>t.mod[b]-t.mod[a]);return k.length?'Disputas por modelo em '+MESES[+mesDe(q).slice(5)-1]+':\n'+k.map(x=>x+': '+t.mod[x]).join('\n'):'Nenhum modelo anotado nesse mês.'}
+  if(/motivo|por que|porque/.test(q)){const t=calcMes(mesDe(q)),k=Object.keys(t.mot).sort((a,b)=>t.mot[b]-t.mot[a]);return k.length?'Motivos em '+MESES[+mesDe(q).slice(5)-1]+':\n'+k.map(x=>x+': '+t.mot[x]).join('\n'):'Sem disputas nesse mês.'}
+  if(/estoque|voltou|lixo|jog/.test(q)){const t=calcMes(mesDe(q));return`Em ${MESES[+mesDe(q).slice(5)-1]}: ${t.est} peça${t.est===1?'':'s'} voltaram pro estoque e ${t.lixo} não eram nossas e foram jogadas fora.`}
+  if(/resumo|mes|ganh|perd|quant/.test(q)&&!/abert|andamento|aguard|pendente/.test(q)){const m=mesDe(q),t=calcMes(m);return`${MESES[+m.slice(5)-1][0].toUpperCase()+MESES[+m.slice(5)-1].slice(1)}: ${t.D.length} disputas, ${t.ganhas} ganha${t.ganhas===1?'':'s'}, ${t.perdidas} perdida${t.perdidas===1?'':'s'}, ${t.abertas} aguardando. Reembolso que entrou: ${brl(t.reemb)}. Faltou: ${brl(t.falta)}.`}
+  if(/abert|andamento|pendente|aguard/.test(q)){const ag=ab.filter(d=>d.status==='aguardando').length;return ab.length?`${ab.length} aguardando a Shopee. A mais antiga: ${ab.sort(ordem)[0].pedido}, aberta em ${fd(ab[0].aberta)}.`:'Nenhuma disputa aguardando.'}
+  return'Não entendi. Pergunte das que estão aguardando, do reembolso que faltou, das multas, do resumo do mês ou de um número de pedido.'}
+const chat=$('#chat');let FALAR=getS('dsp_fala')==='1',REC=null;
+function bolha(t,c){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function falar(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t.replace(/R\$ ?/g,'').replace(/−/g,'menos '));u.lang='pt-BR';u.rate=1.05;const v=s.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
+function perg(t){t=String(t||'').trim();if(!t)return;bolha(t,'me');let r;try{r=responde(t)}catch(e){r='Não consegui montar a resposta.'}bolha(r,'ai');if(FALAR)falar(r)}
+$('#sg').innerHTML=SUG.map(s=>`<button type="button">${s}</button>`).join('');
+$('#sg').querySelectorAll('button').forEach(b=>b.onclick=()=>perg(b.textContent));
+$('#askF').onsubmit=e=>{e.preventDefault();const v=$('#q').value;$('#q').value='';perg(v)};
+const spk=$('#spk');const setSpk=()=>{spk.textContent=FALAR?'🔊':'🔈';spk.setAttribute('aria-pressed',FALAR)};setSpk();
+spk.onclick=()=>{FALAR=!FALAR;setS('dsp_fala',FALAR?'1':'0');setSpk();if(!FALAR)try{speechSynthesis.cancel()}catch(e){}};
+$('#mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#mic');try{speechSynthesis.cancel()}catch(e){}
+  if(REC){REC.stop();return}if(!SR)return toast('Este celular não reconhece voz aqui. Use o microfone do teclado.');
+  const r=REC=new SR();r.lang='pt-BR';r.interimResults=true;let txt='';
+  r.onresult=e=>{txt=[...e.results].map(x=>x[0].transcript).join(' ');$('#q').value=txt};
+  r.onerror=e=>{if(e.error==='not-allowed')toast('Libere o microfone para o app')};
+  r.onend=()=>{REC=null;b.classList.remove('on');const t=txt.trim();if(t){$('#q').value='';FALAR=true;setSpk();perg(t)}};
+  b.classList.add('on');r.start()};
+
+/* ---------- prévia (dados de exemplo, nada é salvo de verdade) ---------- */
+function demoPost(action,p){const k='dsp_demo';let D;try{D=JSON.parse(getS(k)||'null')}catch(e){}
+  if(!D){const h=hoje(),a=n=>{const d=new Date(h+'T12:00');d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)},f=n=>{const d=new Date(h+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+    D=[{id:'1',pedido:'251201K7QW2M',cliente:'Juliana Souza',motivo:'Peça errada',aberta:a(12),modelo:'',prazo:'',status:'ganha',valor:89.9,reembolso:62.4,peca:'estoque',obs:''},
+       {id:'2',pedido:'251203P2XT8B',cliente:'Fernanda Lima',motivo:'Não chegou',aberta:a(10),modelo:'',prazo:'',status:'aguardando',valor:59.9,reembolso:null,peca:'',obs:'Rastreio parado desde dia 4'},
+       {id:'3',pedido:'251205R9DL3C',cliente:'Camila Rocha',motivo:'Desistiu / tamanho',aberta:a(8),modelo:'',prazo:'',status:'ganha',valor:74.9,reembolso:74.9,peca:'lixo',obs:'Veio legging de outra marca'},
+       {id:'4',pedido:'251207M4HV6D',cliente:'Patrícia Alves',motivo:'Defeito',aberta:a(6),modelo:'',prazo:'',status:'aguardando',valor:69.9,reembolso:null,peca:'',obs:''},
+       {id:'5',pedido:'251209T1NB5E',cliente:'Renata Dias',motivo:'Faltou peça',aberta:a(4),modelo:'',prazo:'',status:'perdida',valor:49.9,reembolso:null,multa:9.9,peca:'nao',obs:''},
+       {id:'6',pedido:'251210W8ZK1F',cliente:'Aline Martins',motivo:'Peça errada',aberta:a(3),modelo:'',prazo:'',status:'ganha',valor:119.8,reembolso:null,peca:'estoque',obs:''},
+       {id:'7',pedido:'251212B6QJ9G',cliente:'Débora Nunes',motivo:'Não chegou',aberta:a(1),modelo:'',prazo:'',status:'aguardando',valor:59.9,reembolso:null,peca:'',obs:''}];setS(k,JSON.stringify(D))}
+  if(action==='dspGet')return{ok:true,lista:D,nome:'Prévia'};
+  if(action==='dspSalvar'){const x={...p};if(!x.id)x.id=String(Date.now());const i=D.findIndex(d=>d.id===x.id);if(i>=0)D[i]=x;else D.push(x);setS(k,JSON.stringify(D));return{ok:true,item:x}}
+  if(action==='dspExcluir'){D=D.filter(d=>d.id!==p.id);setS(k,JSON.stringify(D));return{ok:true}}
+  return{ok:false,erro:'?'}}
+
+/* ---------- início ---------- */
+$('#logoL').innerHTML=LOGO;$('#logoH').innerHTML=LOGO;
+if(!DEMO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(DEMO){$('#demoAviso').innerHTML='<div class="demo">Prévia com pedidos de exemplo. Pode mexer à vontade: nada é salvo de verdade.</div>';abrir();carregar()}
+else if(TK){try{L=JSON.parse(getS('dsp_cache')||'[]')}catch(e){L=[]}abrir();render();carregar()}
+else mostraLogin('');
+window.addEventListener('pageshow',()=>{if(TK&&!DEMO)carregar()});
+</script>
+</body>
+</html>
