@@ -48,6 +48,7 @@ h2{font-size:17px;margin:0 0 12px}
 .t-ganha{color:var(--ok);border-color:rgba(143,174,107,.5)}
 .t-perdida{color:var(--bad);border-color:rgba(224,96,79,.5)}
 .t-falta{background:rgba(224,96,79,.15);color:#ffb3a8;border-color:transparent}
+.prog{margin:8px 0}.prog>div{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}.prog span{font-size:12px;color:var(--mut)}
 .t-prazo{background:rgba(240,201,92,.15);color:var(--gold2);border-color:transparent}
 .vazio{text-align:center;color:var(--mut);padding:30px 10px}
 .fab{position:fixed;right:max(16px,calc(50% - 394px));bottom:calc(env(safe-area-inset-bottom) + 18px);min-height:56px;padding:0 22px;border-radius:28px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:5}
@@ -103,7 +104,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="demoAviso"></div>
 
 <div class="tabs" id="tabs">
-<button data-v="abertas" aria-pressed="true">Aguardando<b id="nAb"></b></button>
+<button data-v="devol" aria-pressed="true">Devoluções<b id="nDv"></b></button>
+<button data-v="abertas">Aguardando<b id="nAb"></b></button>
 <button data-v="conferir">Conferir reembolso<b id="nCf"></b></button>
 <button data-v="todas">Todas</button>
 <button data-v="resumo">Resumo do mês</button>
@@ -133,6 +135,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button class="btn pri fab" type="button" onclick="abrirForm()">＋ Nova disputa</button>
 </div>
 
+<dialog id="dlgDv"><div class="dlg">
+<h2 id="dvTit">Devolução</h2>
+<div class="card" id="dvInfo" style="margin-bottom:12px"></div>
+<div id="dvSo"></div>
+<div class="f">Como o pacote voltou?<div class="seg" id="dvSeg"><button type="button" data-v="ok">Veio certo</button><button type="button" data-v="disputar">Disputar</button></div></div>
+<div id="dvDisp" style="display:none">
+<label class="f">Motivo da disputa (igual na Shopee)<select id="dvMot"></select></label>
+<label class="f">Resumo do que voltou<textarea id="dvRes" maxlength="256" rows="3" placeholder="Ex.: voltou blusa de outra marca, não é nossa" style="padding:10px 12px;min-height:84px"></textarea><span id="dvCnt" style="text-align:right">0/256</span></label>
+<label class="f">Vídeo abrindo o pacote<input id="dvFile" type="file" accept="video/*" style="padding:10px 12px"></label>
+<div class="note" id="dvVidAt"></div>
+<div id="dvProg" class="prog" hidden><div><i></i></div><span>Enviando vídeo…</span></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" type="button" style="flex:1" onclick="dlgDv.close()">Fechar</button><button class="btn pri" type="button" id="dvSalvar" style="flex:1" onclick="dvSalvar()">Salvar</button></div>
+</div></dialog>
 <dialog id="dlg"><form class="dlg" id="frm" method="dialog">
 <h2 id="fTit">Nova disputa</h2>
 <label class="f">Número do pedido<input id="fPed" required autocomplete="off" autocapitalize="characters" placeholder="Ex.: 251213ABCD1234"></label>
@@ -177,7 +193,7 @@ const fd=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
 const dias=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 
-let TK=getS('dsp_tk')||'',L=[],VIEW='abertas',MES=hoje().slice(0,7),ED=null,fSt='aguardando',fPc='';
+let TK=getS('dsp_tk')||'',L=[],VIEW='devol',MES=hoje().slice(0,7),ED=null,fSt='aguardando',fPc='';
 
 /* ---------- dados ---------- */
 async function post(action,p){
@@ -185,7 +201,7 @@ async function post(action,p){
   const r=await fetch(API,{method:'POST',body:JSON.stringify({pin:TK,action,p:p||{}})});const j=await r.json();
   if(!j||!j.ok){const m=j?j.erro:'Erro';if(/Sess|expir|PIN|permiss/i.test(m)){setS('dsp_tk',null);TK='';mostraLogin(m)}throw new Error(m)}return j}
 async function carregar(force){
-  try{const j=await post('dspGet');L=j.lista||[];setS('dsp_cache',JSON.stringify(L));$('#upd').textContent=(j.nome?j.nome+' · ':'')+'atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});render();if(force)toast('Atualizado')}
+  try{const [j,k]=await Promise.all([post('dspGet'),post('dspDvGet').catch(()=>null)]);if(k){DV=k.lista||[];DVM=k.motivos||DVM;setS('dv_cache',JSON.stringify(DV))}L=j.lista||[];setS('dsp_cache',JSON.stringify(L));$('#upd').textContent=(j.nome?j.nome+' · ':'')+'atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});render();if(force)toast('Atualizado')}
   catch(e){if(TK||DEMO)toast(/Failed|Network|Load/.test(e.message)?'Sem conexão. Mostrando o que já tinha.':e.message)}}
 async function entrarNS(){const n=$('#lnome').value.trim(),s=$('#lsenha').value,e=$('#lerr');if(!n||!s){e.textContent='Informe nome e senha';return}
   e.textContent='Entrando…';try{const u=navigator.userAgent||'',ap=(/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'Outro')+(matchMedia('(display-mode: standalone)').matches?' · app':'');
@@ -219,7 +235,9 @@ function render(){
   $('#nAb').textContent=ab.length?' '+ab.length:'';$('#nCf').textContent=cf.length?' '+cf.length:'';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===VIEW));
   $('#vLista').style.display=VIEW==='resumo'?'none':'';$('#vResumo').style.display=VIEW==='resumo'?'':'none';
+  $('#nDv').textContent=dvFalta().length?' '+dvFalta().length:'';$('.fab').style.display=VIEW==='devol'?'none':'';
   if(VIEW==='resumo')return resumo();
+  if(VIEW==='devol')return dvRender();
   const pz=ab.filter(d=>prazoPerto(d)!=null),totF=cf.reduce((s,d)=>s+falta(d),0);
   $('#alertas').innerHTML=(pz.length?`<div class="alerta am">⏰ ${pz.length} disputa${pz.length>1?'s':''} com prazo da Shopee até 2 dias.</div>`:'')+
     (VIEW!=='conferir'&&cf.length?`<div class="alerta">💸 ${cf.length} disputa${cf.length>1?'s':''} ganha${cf.length>1?'s':''} com reembolso a conferir${totF>0?': faltou '+brl(totF)+' no total':''}.</div>`:'');
@@ -266,6 +284,68 @@ $('#frm').onsubmit=async e=>{e.preventDefault();const ped=$('#fPed').value.trim(
   try{const j=await post('dspSalvar',x);const i=L.findIndex(d=>d.id===j.item.id);if(i>=0)L[i]=j.item;else L.push(j.item);setS('dsp_cache',JSON.stringify(L));dlg.close();render();toast('Salvo')}catch(er){toast(er.message)}};
 $('#fDel').onclick=async()=>{if(!ED)return;if($('#fDel').dataset.ok!=='1'){$('#fDel').dataset.ok='1';$('#fDel').textContent='Toque de novo';setTimeout(()=>{$('#fDel').dataset.ok='';$('#fDel').textContent='Excluir'},3000);return}
   try{await post('dspExcluir',{id:ED.id});L=L.filter(d=>d.id!==ED.id);setS('dsp_cache',JSON.stringify(L));dlg.close();render();toast('Excluída')}catch(er){toast(er.message)}finally{$('#fDel').dataset.ok='';$('#fDel').textContent='Excluir'}};
+/* ---------- Devoluções da Shopee (14/12/2026) ---------- */
+let DV=[],DVM=['Não recebi o produto devolvido','Produto danificado ou personalizado','Pacote vazio ou faltando peças','Produto diferente do que enviei','Não concordo com a taxa de devolução','Sinais de uso indevido'],DVE=null,dvDec='',dvArq=null;
+const dvFalta=()=>DV.filter(d=>d.situacao==='validar'&&!d.decisao&&!d.enviada);
+function dvHoras(d){const t=Date.parse(d.prazo);return isNaN(t)?null:(t-Date.now())/36e5}
+function dvPrazo(d){const h=dvHoras(d);if(h==null)return'';if(h<0)return'<span class="tag t-falta">prazo passou</span>';
+  return`<span class="tag ${h<24?'t-falta':'t-prazo'}">vence ${h<1?'em menos de 1 h':h<24?'em '+Math.floor(h)+' h':'em '+Math.ceil(h/24)+' dias'}</span>`}
+function dvTag(d){if(d.enviada)return`<span class="tag t-ganha">${d.decisao==='ok'?'Finalizada na Shopee':'Disputa enviada'}</span>`;
+  if(d.situacao==='em disputa')return'<span class="tag t-aguardando">Em disputa</span>';
+  if(d.decisao==='ok')return'<span class="tag t-aguardando">Veio certo · Vértice finaliza</span>';
+  if(d.decisao==='disputar')return'<span class="tag t-aguardando">Disputar · Vértice envia</span>';
+  return'<span class="tag t-aberta">Conferir pacote</span>'}
+function dvItem(d){return`<button class="it" type="button" data-sol="${esc(d.sol)}"><div class="l1"><span class="ped">${esc(d.pedido)}</span>${dvTag(d)}</div>
+  <div class="l2">${esc(d.cliente||'Cliente')} · ${esc(d.produto||'')}${d.qtd?' · '+d.qtd+' un.':''}</div>
+  <div class="l3">${d.enviada?'':dvPrazo(d)}${d.decisao==='disputar'&&!d.enviada?(d.video?'<span class="tag">🎥 vídeo ok</span>':'<span class="tag t-falta">falta o vídeo</span>'):''}${d.valor!=null?`<span class="tag">reembolso ${brl(d.valor)}</span>`:''}${d.motCli?`<span class="tag">cliente: ${esc(d.motCli)}</span>`:''}</div></button>`}
+function dvRender(){const q=norm($('#busca').value),f=dvFalta(),hj=f.filter(d=>{const h=dvHoras(d);return h!=null&&h<24});
+  $('#alertas').innerHTML=(hj.length?`<div class="alerta am">⏰ ${hj.length} devoluç${hj.length>1?'ões vencem':'ão vence'} em menos de 24 h. Confira o pacote e decida.</div>`:'')+
+   `<div class="note" style="margin:0 2px 10px">O Vértice puxa estas devoluções da Shopee. Você confere o pacote e decide; ele envia na Shopee.</div>`;
+  let v=DV.slice().sort((a,b)=>{const ka=a.enviada?2:a.decisao?1:0,kb=b.enviada?2:b.decisao?1:0;return ka-kb||(Date.parse(a.prazo)||9e15)-(Date.parse(b.prazo)||9e15)});
+  if(q)v=v.filter(d=>norm(d.pedido+' '+d.cliente+' '+d.produto).includes(q));
+  $('#lista').innerHTML=v.length?v.map(dvItem).join(''):`<div class="vazio">${q?'Nada com essa busca.':'Nenhuma devolução esperando. O Vértice atualiza esta lista quando puxa da Shopee.'}</div>`;
+  $('#lista').querySelectorAll('.it').forEach(b=>b.onclick=()=>dvAbrir(DV.find(d=>d.sol===b.dataset.sol)))}
+function dvAbrir(d){if(!d)return;DVE=d;dvDec=d.decisao||'';dvArq=null;const so=!!d.enviada;
+  $('#dvTit').textContent='Pedido '+d.pedido;
+  $('#dvInfo').innerHTML=`<div class="row"><span>Cliente</span><b>${esc(d.cliente||'-')}</b></div><div class="row"><span>Produto</span><b style="text-align:right">${esc(d.produto||'-')}${d.qtd?' · '+d.qtd+' un.':''}</b></div>
+   <div class="row"><span>Reembolso pedido</span><b>${d.valor!=null?brl(d.valor):'-'}</b></div><div class="row"><span>Motivo do cliente</span><b>${esc(d.motCli||'-')}</b></div>
+   <div class="row"><span>Prazo na Shopee</span><b>${d.prazo?new Date(d.prazo).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'-'}</b></div>${d.obsV?`<div class="note">Vértice: ${esc(d.obsV)}</div>`:''}`;
+  $('#dvMot').innerHTML='<option value="">Escolha…</option>'+DVM.map(m=>`<option ${m===d.motivo?'selected':''}>${esc(m)}</option>`).join('');
+  $('#dvRes').value=d.resumo||'';$('#dvCnt').textContent=($('#dvRes').value.length)+'/256';
+  $('#dvVidAt').innerHTML=d.video?'🎥 Vídeo já enviado. Escolha outro se quiser trocar.':'';$('#dvFile').value='';$('#dvProg').hidden=true;
+  $('#dvSalvar').hidden=so;$('#dvSeg').querySelectorAll('button').forEach(b=>b.disabled=so);['#dvMot','#dvRes','#dvFile'].forEach(x=>$(x).disabled=so);
+  $('#dvSo').innerHTML=so?'<div class="note">O Vértice já enviou essa na Shopee. Ela não muda mais por aqui.</div>':'';
+  dvSeg();dlgDv.showModal()}
+function dvSeg(){seg('dvSeg',dvDec);$('#dvDisp').style.display=dvDec==='disputar'?'':'none'}
+async function dvSalvar(){const d=DVE;if(!d)return;if(!dvDec)return toast('Escolha: veio certo ou disputar');
+  const mot=$('#dvMot').value,res=$('#dvRes').value.trim();if(dvDec==='disputar'&&!mot)return toast('Escolha o motivo da disputa');
+  if(dvDec==='disputar'&&!d.video&&!dvArq)return toast('Grave ou escolha o vídeo da abertura do pacote');
+  const b=$('#dvSalvar');b.disabled=true;b.textContent='Salvando…';
+  try{const j=await post('dspDvDecidir',{sol:d.sol,decisao:dvDec,motivo:mot,resumo:res});Object.assign(d,j.item);
+   if(dvDec==='disputar'&&dvArq){const v=await dvEnviaVideo(d,dvArq);d.video=v}
+   setS('dv_cache',JSON.stringify(DV));dlgDv.close();render();toast(dvDec==='ok'?'Anotado: veio certo':'Pronto. O Vértice envia a disputa.')}
+  catch(e){toast(e.message)}finally{b.disabled=false;b.textContent='Salvar'}}
+function dvB64(bl){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('Não consegui ler o vídeo'));r.readAsDataURL(bl)})}
+async function dvEnviaVideo(d,f){const pg=$('#dvProg'),bar=pg.querySelector('i'),tx=pg.querySelector('span');pg.hidden=false;
+  const ini=await post('dspDvVidIni',{sol:d.sol,nome:f.name,tipo:f.type||'video/mp4',tamanho:f.size});const P=ini.parte;let pos=0,fim=null;
+  while(pos<f.size){const pedaco=f.slice(pos,Math.min(f.size,pos+P)),b64=await dvB64(pedaco);let r,t=0;
+   for(;;){try{r=await post('dspDvVidParte',{sol:d.sol,uid:ini.uid,ini:pos,b64});break}catch(e){if(++t>=3)throw e;await new Promise(x=>setTimeout(x,1500*t))}}
+   pos+=pedaco.size;const pc=Math.round(pos/f.size*100);bar.style.width=pc+'%';tx.textContent='Enviando vídeo '+pc+'%';if(r.fim)fim=r.video}
+  if(!fim)throw new Error('O vídeo não terminou de subir. Tente de novo.');tx.textContent='Vídeo enviado';return fim}
+function dvDemo(action,p){const k='dv_demo';let D;try{D=JSON.parse(getS(k)||'null')}catch(e){}
+  if(!D){const h=n=>new Date(Date.now()+n*36e5).toISOString();D=[{sol:'2612110J06FGET3',pedido:'2612041DT3V6DF',cliente:'fx2zejgiex',produto:'KIT 2 Blusa Mula Manca',qtd:1,valor:33.08,motCli:'Produto não serviu',prazo:h(9),situacao:'validar',decisao:'',motivo:'',resumo:'',video:'',enviada:'',obsV:''},
+   {sol:'2612110J0445MPV',pedido:'261202TW3AVPFY',cliente:'camilevictoria2003',produto:'Blusa Gola Alta Regata',qtd:1,valor:12.93,motCli:'Produto não serviu',prazo:h(9),situacao:'validar',decisao:'disputar',motivo:'Produto diferente do que enviei',resumo:'Voltou uma blusa de outra marca.',video:'x',enviada:'',obsV:''},
+   {sol:'2612090AB12CD',pedido:'261129K19H8SEF',cliente:'mariana.s',produto:'Blusa Ombro Único',qtd:1,valor:16.19,motCli:'Produto não serviu',prazo:h(30),situacao:'validar',decisao:'ok',motivo:'',resumo:'',video:'',enviada:'',obsV:''},
+   {sol:'2612050ZZ99XY',pedido:'261128FQ0RHRNR',cliente:'julia_a',produto:'KIT 2 Blusa Mula Manca',qtd:1,valor:30.87,motCli:'Produto não serviu',prazo:h(-20),situacao:'em disputa',decisao:'disputar',motivo:'Pacote vazio ou faltando peças',resumo:'Voltou só 1 das 2 blusas.',video:'x',enviada:h(-20),obsV:''}];setS(k,JSON.stringify(D))}
+  if(action==='dspDvGet')return{ok:true,lista:D,motivos:DVM};
+  if(action==='dspDvDecidir'){const d=D.find(x=>x.sol===p.sol);Object.assign(d,{decisao:p.decisao,motivo:p.decisao==='disputar'?p.motivo:'',resumo:p.decisao==='disputar'?p.resumo:''});setS(k,JSON.stringify(D));return{ok:true,item:d}}
+  if(action==='dspDvVidIni')return{ok:true,uid:'demo',parte:4194304};
+  if(action==='dspDvVidParte'){const d=D.find(x=>x.sol===p.sol);d.video='demo';setS(k,JSON.stringify(D));return{ok:true,fim:p.ini+4194304*0.75>=0,video:'demo'}}
+  return{ok:false,erro:'?'}}
+const dlgDv=$('#dlgDv');
+$('#dvSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;dvDec=b.dataset.v;dvSeg()};
+$('#dvRes').oninput=()=>{$('#dvCnt').textContent=$('#dvRes').value.length+'/256'};
+$('#dvFile').onchange=e=>{const f=e.target.files[0];dvArq=f||null;$('#dvVidAt').innerHTML=f?'🎥 '+esc(f.name)+' · '+(f.size/1048576).toFixed(1).replace('.',',')+' MB · sobe ao salvar':''};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
 $('#busca').oninput=render;
 
@@ -311,6 +391,7 @@ function demoPost(action,p){const k='dsp_demo';let D;try{D=JSON.parse(getS(k)||'
        {id:'5',pedido:'251209T1NB5E',cliente:'Renata Dias',motivo:'Faltou peça',aberta:a(4),modelo:'',prazo:'',status:'perdida',valor:49.9,reembolso:null,multa:9.9,peca:'nao',obs:''},
        {id:'6',pedido:'251210W8ZK1F',cliente:'Aline Martins',motivo:'Peça errada',aberta:a(3),modelo:'',prazo:'',status:'ganha',valor:119.8,reembolso:null,peca:'estoque',obs:''},
        {id:'7',pedido:'251212B6QJ9G',cliente:'Débora Nunes',motivo:'Não chegou',aberta:a(1),modelo:'',prazo:'',status:'aguardando',valor:59.9,reembolso:null,peca:'',obs:''}];setS(k,JSON.stringify(D))}
+  if(/^dspDv/.test(action))return dvDemo(action,p);
   if(action==='dspGet')return{ok:true,lista:D,nome:'Prévia'};
   if(action==='dspSalvar'){const x={...p};if(!x.id)x.id=String(Date.now());const i=D.findIndex(d=>d.id===x.id);if(i>=0)D[i]=x;else D.push(x);setS(k,JSON.stringify(D));return{ok:true,item:x}}
   if(action==='dspExcluir'){D=D.filter(d=>d.id!==p.id);setS(k,JSON.stringify(D));return{ok:true}}
@@ -320,7 +401,7 @@ function demoPost(action,p){const k='dsp_demo';let D;try{D=JSON.parse(getS(k)||'
 $('#logoL').innerHTML=LOGO;$('#logoH').innerHTML=LOGO;
 if(!DEMO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(DEMO){$('#demoAviso').innerHTML='<div class="demo">Prévia com pedidos de exemplo. Pode mexer à vontade: nada é salvo de verdade.</div>';abrir();carregar()}
-else if(TK){try{L=JSON.parse(getS('dsp_cache')||'[]')}catch(e){L=[]}abrir();render();carregar()}
+else if(TK){try{L=JSON.parse(getS('dsp_cache')||'[]');DV=JSON.parse(getS('dv_cache')||'[]')}catch(e){L=[]}abrir();render();carregar()}
 else mostraLogin('');
 window.addEventListener('pageshow',()=>{if(TK&&!DEMO)carregar()});
 </script>
