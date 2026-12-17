@@ -428,7 +428,7 @@ function dvAbrir(d){if(!d)return;DVE=d;dvDec=d.decisao||'';dvArq=null;dvArqE=nul
   $('#dvInfo').innerHTML=`<b class="dvnm">${esc(d.cliente||'')}</b> · ${d.valor!=null?brl(d.valor):''}${d.prazo&&!so?` · <b style="color:${(dvHoras(d)||0)<24?'#ff8a65':'var(--gold2)'}">vence ${new Date(d.prazo).toLocaleString('pt-BR',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</b>`:''}${d.motCli?`<div class="dvcli">Cliente disse: ${esc(d.motCli)}</div>`:''}<div class="dvped">Pedido ${esc(d.pedido)}</div>`;
   $('#dvMot').innerHTML='<option value=""></option>'+DVM.map(m=>`<option ${m===d.motivo?'selected':''}>${esc(m)}</option>`).join('');
   $('#dvMots').innerHTML=DVM.map(m=>`<button type="button" data-m="${esc(m)}" aria-pressed="${m===d.motivo}">${esc(DVC[m]||m)}</button>`).join('');
-  $('#dvMots').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(so)return;$('#dvMot').value=b.dataset.m;$('#dvMots').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('#dvMots').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(so)return;$('#dvMot').value=b.dataset.m;$('#dvMots').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));dvNc()});
   $('#dvQ').textContent=ev?'O cliente diz que veio errado. Temos o vídeo da embalagem?':'Como voltou o pacote?';
   const sb=$('#dvSeg').querySelectorAll('button');sb[0].textContent=ev?'Aceitar reembolso':'✓ Veio certo';sb[1].textContent=ev?'🛡 Contestar com vídeo':'✕ Veio errado';
   $('#dvMotBox').hidden=ev;$('#dvVbtn').style.display=ev?'none':'';$('#dvEmbQ').innerHTML=ev?'Vídeo da embalagem <small>· obrigatório</small>':'Vídeo da embalagem <small>· '+(/errad|falt|vazi|diferent|outro/i.test(d.motCli||'')?'recomendado: o cliente diz que veio errado':'opcional')+'</small>';
@@ -437,11 +437,12 @@ function dvAbrir(d){if(!d)return;DVE=d;dvDec=d.decisao||'';dvArq=null;dvArqE=nul
   $('#dvVidAt').textContent=d.video?'✓ Vídeo enviado · trocar':'🎥 Gravar ou escolher o vídeo';$('#dvVbtn').classList.toggle('feito',!!d.video);
   $('#dvSalvar').hidden=so;$('#dvSeg').querySelectorAll('button').forEach(b=>b.disabled=so);['#dvRes','#dvFile'].forEach(x=>$(x).disabled=so);
   $('#dvSo').innerHTML=d.situacao==='rejeitada'?'<div class="rejx"><b>Disputa rejeitada pela Shopee</b>Fale com um atendente humano no chat da Shopee e peça revisão. Pedido '+esc(d.pedido)+'.</div>':so?'<div class="hero ok mini">✓ Já resolvida na Shopee</div>':'';
-  dvSeg();const rj=d.situacao==='rejeitada';['#dvQ','#dvSeg'].forEach(x=>$(x).style.display=rj?'none':'');if(rj)$('#dvDisp').style.display='none';dlgDv.showModal();setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0)}
+  dvSeg();dvNc();const rj=d.situacao==='rejeitada';['#dvQ','#dvSeg'].forEach(x=>$(x).style.display=rj?'none':'');if(rj)$('#dvDisp').style.display='none';dlgDv.showModal();setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0)}
+function dvNc(){const nc=$('#dvMot').value==='Não recebi o produto devolvido'&&DVE&&DVE.tipo!=='evidencia';$('#dvVbtn').style.display=nc||(DVE&&DVE.tipo==='evidencia')?'none':'';$('#dvEmbBox').style.display=nc?'none':'';$('#dvRes').placeholder=nc?'Ex.: o pacote não chegou aqui':'Ex.: voltou blusa de outra marca'}
 function dvSeg(){seg('dvSeg',dvDec);$('#dvDisp').style.display=dvDec==='disputar'?'':'none'}
 async function dvSalvar(){const d=DVE;if(!d)return;if(!dvDec)return toast('Toque em: veio certo ou veio errado');
   const mot=$('#dvMot').value,res=$('#dvRes').value.trim();const ev=d.tipo==='evidencia';if(dvDec==='disputar'&&!ev&&!mot)return toast('Toque no que aconteceu');
-  if(dvDec==='disputar'&&!ev&&!d.video&&!dvArq)return toast('Falta o vídeo do pacote');
+  if(dvDec==='disputar'&&!ev&&mot!=='Não recebi o produto devolvido'&&!d.video&&!dvArq)return toast('Falta o vídeo do pacote');
   if(dvDec==='disputar'&&ev&&!d.videoEmb&&!dvArqE)return toast('Falta o vídeo da embalagem');
   const b=$('#dvSalvar');b.disabled=true;b.textContent='Salvando…';
   try{const j=await post('dspDvDecidir',{sol:d.sol,decisao:dvDec,motivo:mot,resumo:res});Object.assign(d,j.item);
