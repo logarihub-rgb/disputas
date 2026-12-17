@@ -461,10 +461,18 @@ async function dvSalvar(){const d=DVE;if(!d)return;if(!dvDec)return toast('Toque
   catch(e){toast(e.message)}finally{b.disabled=false;b.textContent='Salvar'}}
 function dvB64(bl){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('Não consegui ler o vídeo'));r.readAsDataURL(bl)})}
 async function dvEnviaVideo(d,f,emb){const pg=$('#dvProg'),bar=pg.querySelector('i'),tx=pg.querySelector('span');pg.hidden=false;
-  const ini=await post('dspDvVidIni',{sol:d.sol,nome:f.name,tipo:f.type||'video/mp4',tamanho:f.size,emb:emb?1:0});const P=ini.parte;let pos=0,fim=null;
+  const nomeV=emb?'Enviando vídeo da embalagem ':'Enviando vídeo ',mostra=pc=>{bar.style.width=pc+'%';tx.textContent=nomeV+pc+'%'};mostra(0);
+  const ini=await post('dspDvVidIni',{sol:d.sol,nome:f.name,tipo:f.type||'video/mp4',tamanho:f.size,emb:emb?1:0,direto:1});
+  if(ini.uri){try{const fid=await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',ini.uri);x.setRequestHeader('Content-Type',f.type||'video/mp4');
+      x.upload.onprogress=e=>{if(e.lengthComputable)mostra(Math.min(99,Math.round(e.loaded/e.total*100)))};
+      x.onload=()=>{if(x.status===200||x.status===201){try{ok(JSON.parse(x.responseText).id)}catch(e){no(new Error('Resposta estranha do Drive'))}}else no(new Error('Drive '+x.status))};
+      x.onerror=()=>no(new Error('rede'));x.send(f)});
+    const r=await post('dspDvVidFim',{sol:d.sol,uid:ini.uid,fid});mostra(100);tx.textContent='Vídeo enviado';return r.video}
+   catch(e){if(!/rede|Drive/.test(e.message))throw e;tx.textContent='Tentando outro jeito…'}}
+  const ini2=ini.uri?await post('dspDvVidIni',{sol:d.sol,nome:f.name,tipo:f.type||'video/mp4',tamanho:f.size,emb:emb?1:0}):ini;const P=ini2.parte;let pos=0,fim=null;
   while(pos<f.size){const pedaco=f.slice(pos,Math.min(f.size,pos+P)),b64=await dvB64(pedaco);let r,t=0;
-   for(;;){try{r=await post('dspDvVidParte',{sol:d.sol,uid:ini.uid,ini:pos,b64});break}catch(e){if(++t>=3)throw e;await new Promise(x=>setTimeout(x,1500*t))}}
-   pos+=pedaco.size;const pc=Math.round(pos/f.size*100);bar.style.width=pc+'%';tx.textContent=(emb?'Enviando vídeo da embalagem ':'Enviando vídeo ')+pc+'%';if(r.fim)fim=r.video}
+   for(;;){try{r=await post('dspDvVidParte',{sol:d.sol,uid:ini2.uid,ini:pos,b64});break}catch(e){if(++t>=3)throw e;await new Promise(x=>setTimeout(x,1500*t))}}
+   pos+=pedaco.size;mostra(Math.round(pos/f.size*100));if(r.fim)fim=r.video}
   if(!fim)throw new Error('O vídeo não terminou de subir. Tente de novo.');tx.textContent='Vídeo enviado';return fim}
 function dvDemo(action,p){const k='dv_demo';let D;try{D=JSON.parse(getS(k)||'null')}catch(e){}
   if(!D){const h=n=>new Date(Date.now()+n*36e5).toISOString();D=[{sol:'2612110J06FGET3',pedido:'2612041DT3V6DF',cliente:'fx2zejgiex',produto:'KIT 2 Blusa Mula Manca',qtd:1,valor:33.08,motCli:'Produto não serviu',prazo:h(9),situacao:'validar',decisao:'',motivo:'',resumo:'',video:'',enviada:'',obsV:''},
