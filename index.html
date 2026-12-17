@@ -181,6 +181,10 @@ header .btn.sm{min-height:44px;padding:0 14px}
 .dvped{margin-top:6px;font-size:13px;opacity:.75}
 .embbox{margin-top:12px}.embq{font-size:14px;color:var(--mut);margin:0 2px 6px}.embq small{font-size:13px}
 .rejx{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:rgba(224,96,79,.14);border:1px solid rgba(224,96,79,.5);color:#ffc2b6;font-size:14px;line-height:1.4}.rejx b{display:block;color:#ffd9d1;font-size:16px;margin-bottom:2px}
+.ncbtn{display:block;width:100%;margin:8px 0 4px;min-height:44px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mut);font:600 15px Inter,system-ui,sans-serif}
+.ncbtn[aria-pressed=true]{border-style:solid;border-color:var(--gold);color:var(--gold2);background:rgba(201,162,77,.12)}
+#dvSeg.trava{opacity:.4}
+#dvQ.trava::after{content:' · grave primeiro';color:var(--mut);font-weight:500;font-size:14px}
 </style>
 </head>
 <body>
@@ -239,12 +243,14 @@ header .btn.sm{min-height:44px;padding:0 14px}
 <h2 id="dvTit" style="margin:0 0 4px;font-size:20px"></h2>
 <div class="note" id="dvInfo" style="margin-bottom:16px"></div>
 <div id="dvSo"></div>
-<div class="dvq" id="dvQ">Como voltou o pacote?</div>
+<div id="dvPasso1"><div class="dvq" id="dvQ1">1. Grave abrindo o pacote</div>
+<label class="vbtn" id="dvVbtn"><input id="dvFile" type="file" accept="video/*" hidden><span id="dvVidAt">🎥 Gravar ou escolher o vídeo</span></label>
+<button type="button" class="ncbtn" id="dvNcBtn">📭 O pacote não chegou aqui</button></div>
+<div class="dvq" id="dvQ">2. Como voltou o pacote?</div>
 <div class="seg big" id="dvSeg"><button type="button" data-v="ok">✓ Veio certo</button><button type="button" data-v="disputar" class="ruim">✕ Veio errado</button></div>
 <div id="dvDisp" style="display:none">
 <div id="dvMotBox"><div class="dvq">O que aconteceu?</div>
 <div class="mots" id="dvMots"></div></div>
-<label class="vbtn" id="dvVbtn"><input id="dvFile" type="file" accept="video/*" hidden><span id="dvVidAt">🎥 Gravar ou escolher o vídeo</span></label>
 <div id="dvEmbBox" class="embbox"><div class="embq" id="dvEmbQ">Vídeo da embalagem <small>· prova que enviamos certo</small></div><label class="vbtn" id="dvEbtn"><input id="dvFileE" type="file" accept="video/*" hidden><span id="dvEAt">📦 Escolher o vídeo da embalagem</span></label></div>
 <div id="dvProg" class="prog" hidden><div><i></i></div><span>Enviando vídeo…</span></div>
 <label class="f" style="margin-top:12px">Resumo (opcional)<textarea id="dvRes" maxlength="256" rows="2" placeholder="Ex.: voltou blusa de outra marca"></textarea><span id="dvCnt" hidden></span></label>
@@ -427,9 +433,9 @@ function dvAbrir(d){if(!d)return;DVE=d;dvDec=d.decisao||'';dvArq=null;dvArqE=nul
   $('#dvTit').textContent=d.produto||'Devolução';
   $('#dvInfo').innerHTML=`<b class="dvnm">${esc(d.cliente||'')}</b> · ${d.valor!=null?brl(d.valor):''}${d.prazo&&!so?` · <b style="color:${(dvHoras(d)||0)<24?'#ff8a65':'var(--gold2)'}">vence ${new Date(d.prazo).toLocaleString('pt-BR',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</b>`:''}${d.motCli?`<div class="dvcli">Cliente disse: ${esc(d.motCli)}</div>`:''}<div class="dvped">Pedido ${esc(d.pedido)}</div>`;
   $('#dvMot').innerHTML='<option value=""></option>'+DVM.map(m=>`<option ${m===d.motivo?'selected':''}>${esc(m)}</option>`).join('');
-  $('#dvMots').innerHTML=DVM.map(m=>`<button type="button" data-m="${esc(m)}" aria-pressed="${m===d.motivo}">${esc(DVC[m]||m)}</button>`).join('');
+  $('#dvMots').innerHTML=DVM.filter(m=>m!=='Não recebi o produto devolvido').map(m=>`<button type="button" data-m="${esc(m)}" aria-pressed="${m===d.motivo}">${esc(DVC[m]||m)}</button>`).join('');
   $('#dvMots').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(so)return;$('#dvMot').value=b.dataset.m;$('#dvMots').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));dvNc()});
-  $('#dvQ').textContent=ev?'O cliente diz que veio errado. Temos o vídeo da embalagem?':'Como voltou o pacote?';
+  $('#dvQ').textContent=ev?'O cliente diz que veio errado. Temos o vídeo da embalagem?':'2. Como voltou o pacote?';$('#dvPasso1').style.display=ev||so?'none':'';
   const sb=$('#dvSeg').querySelectorAll('button');sb[0].textContent=ev?'Aceitar reembolso':'✓ Veio certo';sb[1].textContent=ev?'🛡 Contestar com vídeo':'✕ Veio errado';
   $('#dvMotBox').hidden=ev;$('#dvVbtn').style.display=ev?'none':'';$('#dvEmbQ').innerHTML=ev?'Vídeo da embalagem <small>· obrigatório</small>':'Vídeo da embalagem <small>· '+(/errad|falt|vazi|diferent|outro/i.test(d.motCli||'')?'recomendado: o cliente diz que veio errado':'opcional')+'</small>';
   $('#dvFileE').value='';$('#dvEAt').textContent=d.videoEmb?'✓ Vídeo da embalagem enviado · trocar':'📦 Escolher o vídeo da embalagem';$('#dvEbtn').classList.toggle('feito',!!d.videoEmb);$('#dvFileE').disabled=so;
@@ -438,15 +444,18 @@ function dvAbrir(d){if(!d)return;DVE=d;dvDec=d.decisao||'';dvArq=null;dvArqE=nul
   $('#dvSalvar').hidden=so;$('#dvSeg').querySelectorAll('button').forEach(b=>b.disabled=so);['#dvRes','#dvFile'].forEach(x=>$(x).disabled=so);
   $('#dvSo').innerHTML=d.situacao==='rejeitada'?'<div class="rejx"><b>Disputa rejeitada pela Shopee</b>Fale com um atendente humano no chat da Shopee e peça revisão. Pedido '+esc(d.pedido)+'.</div>':so?'<div class="hero ok mini">✓ Já resolvida na Shopee</div>':'';
   dvSeg();dvNc();const rj=d.situacao==='rejeitada';['#dvQ','#dvSeg'].forEach(x=>$(x).style.display=rj?'none':'');if(rj)$('#dvDisp').style.display='none';dlgDv.showModal();setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0)}
-function dvNc(){const nc=$('#dvMot').value==='Não recebi o produto devolvido'&&DVE&&DVE.tipo!=='evidencia';$('#dvVbtn').style.display=nc||(DVE&&DVE.tipo==='evidencia')?'none':'';$('#dvEmbBox').style.display=nc?'none':'';$('#dvRes').placeholder=nc?'Ex.: o pacote não chegou aqui':'Ex.: voltou blusa de outra marca'}
-function dvSeg(){seg('dvSeg',dvDec);$('#dvDisp').style.display=dvDec==='disputar'?'':'none'}
+function dvNc(){const nc=$('#dvMot').value==='Não recebi o produto devolvido'&&DVE&&DVE.tipo!=='evidencia',ev=DVE&&DVE.tipo==='evidencia',tem=!!(DVE&&(DVE.video||dvArq));
+  $('#dvNcBtn').setAttribute('aria-pressed',nc);$('#dvVbtn').style.display=nc?'none':'';
+  const trava=!ev&&!nc&&!tem;$('#dvSeg').classList.toggle('trava',trava);$('#dvQ').classList.toggle('trava',trava);if(trava&&dvDec){dvDec='';seg('dvSeg','');$('#dvDisp').style.display='none'}
+  $('#dvSeg').style.display=nc?'none':'';$('#dvQ').style.display=nc?'none':'';if(nc)$('#dvDisp').style.display='';$('#dvMotBox').hidden=ev||nc;$('#dvEmbBox').style.display=nc?'none':'';$('#dvRes').placeholder=nc?'Ex.: o pacote não chegou aqui':'Ex.: voltou blusa de outra marca'}
+function dvSeg(){if($('#dvSeg').classList.contains('trava')&&dvDec&&DVE&&DVE.tipo!=='evidencia'&&!(DVE.video||dvArq)){dvDec='';toast('Primeiro grave abrindo o pacote')}seg('dvSeg',dvDec);$('#dvDisp').style.display=dvDec==='disputar'?'':'none'}
 async function dvSalvar(){const d=DVE;if(!d)return;if(!dvDec)return toast('Toque em: veio certo ou veio errado');
   const mot=$('#dvMot').value,res=$('#dvRes').value.trim();const ev=d.tipo==='evidencia';if(dvDec==='disputar'&&!ev&&!mot)return toast('Toque no que aconteceu');
-  if(dvDec==='disputar'&&!ev&&mot!=='Não recebi o produto devolvido'&&!d.video&&!dvArq)return toast('Falta o vídeo do pacote');
+  if(!ev&&mot!=='Não recebi o produto devolvido'&&!d.video&&!dvArq)return toast('Primeiro grave abrindo o pacote');
   if(dvDec==='disputar'&&ev&&!d.videoEmb&&!dvArqE)return toast('Falta o vídeo da embalagem');
   const b=$('#dvSalvar');b.disabled=true;b.textContent='Salvando…';
   try{const j=await post('dspDvDecidir',{sol:d.sol,decisao:dvDec,motivo:mot,resumo:res});Object.assign(d,j.item);
-   if(dvDec==='disputar'&&dvArq){const v=await dvEnviaVideo(d,dvArq);d.video=v}
+   if(dvArq){const v=await dvEnviaVideo(d,dvArq);d.video=v}
    if(dvDec==='disputar'&&dvArqE){const v=await dvEnviaVideo(d,dvArqE,1);d.videoEmb=v}
    setS('dv_cache',JSON.stringify(DV));dlgDv.close();render();toast('Salvo ✓')}
   catch(e){toast(e.message)}finally{b.disabled=false;b.textContent='Salvar'}}
@@ -471,7 +480,8 @@ const dlgDv=$('#dlgDv');dlgDv.addEventListener('click',e=>{if(e.target===dlgDv)d
 $('#dvSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;dvDec=b.dataset.v;dvSeg()};
 $('#dvRes').oninput=()=>{$('#dvCnt').textContent=$('#dvRes').value.length+'/256'};
 $('#dvFileE').onchange=e=>{const f=e.target.files[0];dvArqE=f||null;if(f){$('#dvEAt').textContent='✓ Vídeo da embalagem pronto ('+(f.size/1048576).toFixed(0)+' MB)';$('#dvEbtn').classList.add('feito')}};
-$('#dvFile').onchange=e=>{const f=e.target.files[0];dvArq=f||null;if(f){$('#dvVidAt').textContent='✓ Vídeo pronto ('+(f.size/1048576).toFixed(0)+' MB)';$('#dvVbtn').classList.add('feito')}};
+$('#dvFile').onchange=e=>{const f=e.target.files[0];dvArq=f||null;if(f){$('#dvVidAt').textContent='✓ Vídeo pronto ('+(f.size/1048576).toFixed(0)+' MB)';$('#dvVbtn').classList.add('feito')}dvNc()};
+$('#dvNcBtn').onclick=()=>{if(!DVE)return;const on=$('#dvMot').value!=='Não recebi o produto devolvido';dvDec=on?'disputar':'';$('#dvMot').value=on?'Não recebi o produto devolvido':'';$('#dvMots').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',on&&x.dataset.m==='Não recebi o produto devolvido'));seg('dvSeg',dvDec);if(!on)$('#dvDisp').style.display='none';dvNc()};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
 $('#busca').oninput=render;
 
